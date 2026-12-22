@@ -1,7 +1,7 @@
 # Project status
 
-Updated 2026-12-22 09:59 America/Sao_Paulo
+Updated 2026-12-22 10:04 America/Sao_Paulo
 
-[JHE-002](../tasks/engine/tasks.json) on main adds neutral collection, keyword and title filters and optional mobile triage. Older callers needing the mobile output must use `--profile react-native`. No services or blockers.
+[JHE-003](../tasks/engine/tasks.json) updates both READMEs and docs/header.svg on main. Documentation only. No new services or blockers.
 
-[Offline validation](../AGENTS.md) passed 33 tests and example checks. Five public feeds responded to the broad keyword smoke test. Leads require manual verification. Next optional check is comparing title-only precision on a user-provided employer catalog. [CI](https://github.com/marcusviniciusf/job-hunt-engine/actions).
+GitHub Markdown rendering and navigation checks passed in both languages. Clean clone passed 33 tests and offline commands. Feed example tested with synthetic responses. Next optional check is live coverage with a chosen job title. See [CI](https://github.com/marcusviniciusf/job-hunt-engine/actions) for public checks.
