@@ -15,6 +15,33 @@ from urllib.parse import quote, urlparse
 from urllib.request import Request, urlopen
 
 
+def add_search_options(parser):
+    def keyword(value):
+        if not value.strip():
+            raise argparse.ArgumentTypeError("expected a non-empty phrase")
+        return value.strip()
+
+    parser.add_argument("--title-only", action="store_true", help="Match keywords only in job titles")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--keyword", action="append", default=[], type=keyword,
+                       help="Match a phrase in title or description. Repeat for alternatives.")
+    group.add_argument("--profile", choices=["react-native"], help="Use specialized mobile triage")
+
+
+def keyword_signal(title, description, keywords, title_only=False):
+    if not keywords:
+        return "unfiltered"
+    fields = [("title_match", title)]
+    if not title_only:
+        fields.append(("description_match", description))
+    for signal, text in fields:
+        for phrase in keywords:
+            pattern = r"(?<!\w)" + r"[\s-]+".join(map(re.escape, phrase.split())) + r"(?!\w)"
+            if re.search(pattern, text or "", re.I):
+                return signal
+    return "no_match"
+
+
 class PlainText(HTMLParser):
     def __init__(self):
         super().__init__()
@@ -55,7 +82,7 @@ def parse_board(url):
 
 
 def fetch_json(url, timeout):
-    request = Request(url, headers={"Accept": "application/json", "User-Agent": "br-rn-job-hunt/1.0"})
+    request = Request(url, headers={"Accept": "application/json", "User-Agent": "job-hunt-engine/2.0"})
     with urlopen(request, timeout=timeout) as response:
         raw = response.read(15_000_001)
         if len(raw) > 15_000_000:
@@ -301,8 +328,8 @@ def _valid_source(source):
     return company, board_url, (ats, board)
 
 
-def collect_sources(sources, timeout, checked_at):
-    result = {"schema_version": 1, "checked_at": checked_at, "sources": [], "jobs": []}
+def collect_sources(sources, timeout, checked_at, *, keywords=(), profile=None, title_only=False):
+    result = {"schema_version": 2, "title_only": title_only, "keywords": list(keywords), "profile": profile, "checked_at": checked_at, "sources": [], "jobs": []}
     seen = set()
     for source in sources:
         if isinstance(source, dict) and source.get("mode") == "manual":
@@ -358,10 +385,17 @@ def collect_sources(sources, timeout, checked_at):
                         "key": key, "company": company, "ats": ats, "board": board,
                         "source_board_url": board_url, "checked_at": checked_at,
                     })
-                    triage, confidence, reason = classify_job(row.get("title"), row.get("description"))
-                    row["rn_candidate"] = bool(
-                        re.search(r"react[ -]native|\bexpo\b", (row.get("title") or "") + " " + (row.get("description") or ""), re.I)
-                    )
+                    if profile == "react-native":
+                        triage, confidence, reason = classify_job(row.get("title"), row.get("description"))
+                        row["rn_candidate"] = bool(
+                            re.search(r"react[ -]native|\bexpo\b", (row.get("title") or "") + " " + (row.get("description") or ""), re.I)
+                        )
+                    else:
+                        triage = keyword_signal(row.get("title"), row.get("description"), keywords, title_only)
+                        confidence = None
+                        reason = {"unfiltered": "no search filter", "title_match": "matched title",
+                                  "description_match": "matched description",
+                                  "no_match": "no requested keyword found"}[triage]
                     row["triage_level"] = triage
                     row["triage_confidence"] = confidence
                     row["triage_reason"] = reason
@@ -377,21 +411,28 @@ def main():
     parser.add_argument("--sources", required=True, type=Path, help="JSON array of ATS and manual source entries")
     parser.add_argument("--output", required=True, type=Path, help="normalized JSON snapshot")
     parser.add_argument("--timeout", type=int, default=20)
+    add_search_options(parser)
     args = parser.parse_args()
+    if args.title_only and not args.keyword:
+        parser.error("--title-only requires --keyword")
     sources = json.loads(args.sources.read_text(encoding="utf-8"))
     if not isinstance(sources, list):
         parser.error("sources must be a JSON array")
     checked_at = datetime.now(timezone.utc).isoformat()
-    result = collect_sources(sources, args.timeout, checked_at)
+    result = collect_sources(sources, args.timeout, checked_at, keywords=args.keyword, profile=args.profile, title_only=args.title_only)
     write_atomic(args.output, result)
     source_counts = {name: sum(source.get("status") == name for source in result["sources"])
                      for name in ("ok", "partial", "error", "not_consulted_manual")}
     print(json.dumps({
         "output": str(args.output), "sources": source_counts, "jobs": len(result["jobs"]),
         "sources_ok": source_counts["ok"], "sources_error": source_counts["error"],
-        "rn_candidates": sum(job["rn_candidate"] for job in result["jobs"]),
-        "react_native_triage": sum(job["triage_level"] == "react_native" for job in result["jobs"]),
-        "mobile_adjacent": sum(job["triage_level"] == "mobile_adjacent" for job in result["jobs"]),
+        "keyword_matches": sum(job["triage_level"] in {"title_match", "description_match"}
+                               for job in result["jobs"]),
+        **({
+            "rn_candidates": sum(job["rn_candidate"] for job in result["jobs"]),
+            "react_native_triage": sum(job["triage_level"] == "react_native" for job in result["jobs"]),
+            "mobile_adjacent": sum(job["triage_level"] == "mobile_adjacent" for job in result["jobs"]),
+        } if args.profile == "react-native" else {}),
     }, ensure_ascii=False))
     ats_source_count = sum(source.get("mode") == "ats" for source in result["sources"])
     if source_counts["ok"] + source_counts["partial"] == 0 and (

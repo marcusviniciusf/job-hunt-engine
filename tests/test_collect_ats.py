@@ -34,7 +34,7 @@ class ClassificationTests(unittest.TestCase):
         with patch.object(collect_ats, "collect_board", return_value=rows):
             result = collect_ats.collect_sources(
                 [{"company": "Example", "board_url": "https://jobs.ashbyhq.com/example"}],
-                1, "2026-11-29T12:00:00+00:00",
+                1, "2026-11-29T12:00:00+00:00", profile="react-native",
             )
         self.assertTrue(result["jobs"][0]["rn_candidate"])
         self.assertEqual(result["jobs"][0]["triage_level"], "low_signal")
@@ -92,7 +92,7 @@ class CollectionTests(unittest.TestCase):
         with patch.object(collect_ats, "collect_board", return_value=rows):
             result = collect_ats.collect_sources(
                 [{"company": "Example", "board_url": "https://jobs.ashbyhq.com/example"}],
-                1, self.checked_at,
+                1, self.checked_at, profile="react-native",
             )
         status = result["sources"][0]
         self.assertEqual(status["status"], "partial")

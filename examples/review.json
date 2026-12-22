@@ -1,21 +1,21 @@
 [
   {
     "company": "Example Labs",
-    "title": "Senior React Native Engineer",
+    "title": "Financial Analyst",
     "url": "https://example.org/jobs/42",
     "source": "Board",
     "status": "active",
-    "br": "yes",
+    "eligible": "yes",
     "fit": "core",
-    "evidence": "Remote in Brazil. React Native required."
+    "evidence": "Hybrid in Lisbon. Two office days per week."
   },
   {
     "company": "Example Labs",
-    "title": "Senior React Native Engineer",
+    "title": "Financial Analyst",
     "url": "https://example.org/jobs/42",
     "source": "Application form",
     "status": "closed",
-    "br": "yes",
+    "eligible": "yes",
     "fit": "core",
     "evidence": "Applications closed."
   }

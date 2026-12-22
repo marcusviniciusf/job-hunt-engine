@@ -11,14 +11,14 @@ from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
 from xml.etree import ElementTree
 
-from collect_ats import fetch_json, strip_html, write_atomic
+from collect_ats import add_search_options, fetch_json, keyword_signal, strip_html, write_atomic
 
 
 SOURCES = {
-    "Jobicy": "https://jobicy.com/api/jobs?count=50&tag=react-native",
+    "Jobicy": "https://jobicy.com/api/jobs?count=50",
     "Remote OK": "https://remoteok.com/api",
     "We Work Remotely": "https://weworkremotely.com/remote-jobs.rss",
-    "Remotive": "https://remotive.com/api/remote-jobs?category=software-dev",
+    "Remotive": "https://remotive.com/api/remote-jobs",
     "Remotar": "https://api.remotar.com.br/jobs",
 }
 
@@ -31,7 +31,7 @@ REMOTAR_MOBILE_TITLE = re.compile(r"\b(mobile|android|ios|flutter|swiftui)\b", r
 
 
 def read_rss(url, timeout):
-    req = Request(url, headers={"User-Agent": "br-rn-job-hunt/1.9"})
+    req = Request(url, headers={"User-Agent": "job-hunt-engine/2.0"})
     with urlopen(req, timeout=timeout) as response:
         content = response.read(5_000_001)
     if len(content) > 5_000_000:
@@ -89,7 +89,7 @@ def remotar_rows(url, timeout):
     }
 
 
-def remotar_lead(row):
+def remotar_lead(row, *, keywords=(), profile=None, title_only=False):
     if not isinstance(row, dict):
         raise ValueError("job is not an object")
     job_id = str(row.get("id", ""))
@@ -116,7 +116,7 @@ def remotar_lead(row):
                    or field(row, "companyDisplayName"),
         "location": location,
         "date": row.get("createdAt"),
-    })
+    }, keywords=keywords, profile=profile, title_only=title_only)
     if lead and lead["signal"] == "mobile_title" and not REMOTAR_MOBILE_TITLE.search(lead["title"]):
         return None
     if lead:
@@ -124,7 +124,7 @@ def remotar_lead(row):
     return lead
 
 
-def as_lead(source, row):
+def as_lead(source, row, *, keywords=(), profile=None, title_only=False):
     if not isinstance(row, dict):
         raise ValueError("job is not an object")
     title = field(row, "jobTitle", "position", "title")
@@ -133,7 +133,11 @@ def as_lead(source, row):
     if not title or parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
         raise ValueError("job missing title or HTTPS source URL")
     description = strip_html(field(row, "jobDescription", "description"))
-    if RN.search(title + " " + description):
+    if profile != "react-native":
+        signal = keyword_signal(title, description, keywords, title_only)
+        if signal == "no_match":
+            return None
+    elif RN.search(title + " " + description):
         signal = "react_native_mention"
     elif MOBILE.search(title):
         signal = "mobile_title"
@@ -148,9 +152,11 @@ def as_lead(source, row):
     }
 
 
-def discover(timeout):
-    result = {"checked_at": datetime.now(timezone.utc).isoformat(), "sources": [], "leads": []}
+def discover(timeout, *, keywords=(), profile=None, title_only=False):
+    result = {"title_only": title_only, "profile": profile, "keywords": list(keywords), "checked_at": datetime.now(timezone.utc).isoformat(), "sources": [], "leads": []}
     for name, url in SOURCES.items():
+        if profile == "react-native":
+            url += {"Jobicy": "&tag=react-native", "Remotive": "?category=software-dev"}.get(name, "")
         status = {"source": name, "url": url}
         leads, invalid = {}, 0
         try:
@@ -161,7 +167,10 @@ def discover(timeout):
                 rows = read_feed(name, url, timeout)
             for row in rows:
                 try:
-                    lead = remotar_lead(row) if name == "Remotar" else as_lead(name, row)
+                    if name == "Remotar":
+                        lead = remotar_lead(row, keywords=keywords, profile=profile, title_only=title_only)
+                    else:
+                        lead = as_lead(name, row, keywords=keywords, profile=profile, title_only=title_only)
                 except ValueError:
                     invalid += 1
                     continue
@@ -185,10 +194,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--timeout", type=int, default=10)
+    add_search_options(parser)
     args = parser.parse_args()
+    if args.title_only and not args.keyword:
+        parser.error("--title-only requires --keyword")
     if args.timeout < 1:
         parser.error("--timeout must be positive")
-    result = discover(args.timeout)
+    result = discover(args.timeout, keywords=args.keyword, profile=args.profile, title_only=args.title_only)
     write_atomic(args.output, result)
     print(json.dumps({"sources": result["sources"], "leads": len(result["leads"])}, ensure_ascii=False))
     if not any(row["status"] in {"ok", "partial"} for row in result["sources"]):

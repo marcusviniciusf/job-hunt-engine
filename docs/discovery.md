@@ -1,6 +1,6 @@
 # Descoberta em portais e redes
 
-Para pesquisa local, rode a partir do projeto:
+Por padrão, a janela consultada inclui todas as áreas. Use `--keyword` para filtrar localmente ou `--profile react-native` para a triagem de mobile. Rode a partir do projeto:
 
 ```sh
 python3 -B scripts/discover_public.py --output work/discovery.json
@@ -14,10 +14,8 @@ As buscas abaixo são manuais e complementam o coletor.
 
 | Canal | Como consultar |
 |---|---|
-| GreenRobot JobSearch | Consulte a [lista de mobile](https://jobsearch.greenrobot.com/mobile-development-jobs) e a busca pública. Tente React Native e Mobile Engineer e confira a localidade. |
-| Portais brasileiros | Use Remotar, Vaguinhas e o portal Gupy para descoberta. Alterne `React Native sênior`, `desenvolvedor mobile` e `especialista mobile`. |
-| LinkedIn Jobs | Pesquise títulos em PT/EN para Brasil e LATAM. Se a busca direta falhar, use `site:linkedin.com/jobs/view` e listas públicas indexadas. Registre o método real. |
-| Posts públicos no LinkedIn | Busque `site:linkedin.com/posts "React Native" "remoto"` e variações com `#reactnative`, `hiring` e `Senior Mobile Engineer`. Procure o link de candidatura ou o nome da empresa. |
-| X | Tente busca pública recente e a equivalente com `site:x.com`. Em login obrigatório, CAPTCHA ou bloqueio, registre a limitação e siga com as demais fontes. |
+| Carreiras e portais locais | Escolha fontes conforme profissão e país. Para funções presenciais, priorize a página do empregador. |
+| LinkedIn Jobs | Pesquise o cargo no idioma do mercado e alterne nomes equivalentes. |
+| Posts públicos | Combine cargo e localidade em `site:linkedin.com/posts` e `site:x.com`. |
 
-Deduplique pistas pelo anúncio oficial quando o encontrar. Preserve o canal que trouxe a pista e a data da consulta. Um resultado de busca, espelho ou post sem confirmação de origem fica pendente. Valide status, Brasil, senioridade e remuneração na fonte oficial. Um feed vazio descreve apenas a janela consultada. Um erro de acesso descreve cobertura incompleta.
+Deduplique pelo anúncio oficial. Valide status, localidade, modalidade e requisitos. Uma falha de acesso indica cobertura parcial.

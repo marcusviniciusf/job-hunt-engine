@@ -31,6 +31,26 @@
       ],
       "evidence": "Published 11e82f5. Anonymous clone passed 26 tests, relative links, examples/check.py and repeated review producing baseline then repeated. CI run 51062186640 succeeded.",
       "completed_at": "2026-12-22"
+    },
+    {
+      "id": "JHE-002",
+      "title": "Support general job discovery with optional React Native triage",
+      "description": "Verify neutral and keyword modes, legacy RN profile and non-Brazilian review inputs.",
+      "status": "completed",
+      "priority": "medium",
+      "phase": "A",
+      "created_at": "2026-12-22",
+      "updated_at": "2026-12-22",
+      "history": [
+        {
+          "at": "2026-12-22",
+          "from_status": "pending",
+          "to_status": "completed",
+          "evidence": "33 unit tests, offline example and CLI checks passed. Live discovery across 5 public feeds returned 119 unverified leads for designer, marketing or accountant. Title-only filtering tested separately with fixtures."
+        }
+      ],
+      "completed_at": "2026-12-22",
+      "evidence": "33 unit tests, offline example and CLI checks passed. Live discovery across 5 public feeds returned 119 unverified leads for designer, marketing or accountant. Title-only filtering tested separately with fixtures."
     }
   ]
 }

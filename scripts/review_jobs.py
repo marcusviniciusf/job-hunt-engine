@@ -56,8 +56,15 @@ def merge(history, records, now):
     # Resolve mirrors before grouping so the order of sources cannot decide status.
     aliases = {}
     groups = {}
+    legacy_urls = set()
+    records = [dict(raw) for raw in records]
     for row in records:
-        for field in ('company', 'title', 'url', 'source', 'status', 'br', 'fit', 'evidence'):
+        if 'br' in row:
+            if row.setdefault('eligible', row['br']) != row['br']:
+                raise ValueError('Conflicting br and eligible fields')
+            legacy_urls.add(key(row['url']))
+            del row['br']
+        for field in ('company', 'title', 'url', 'source', 'status', 'eligible', 'fit', 'evidence'):
             if not isinstance(row.get(field), str) or not row[field].strip():
                 raise ValueError(field)
         if row['status'] not in ('active', 'pending', 'closed'):
@@ -89,24 +96,29 @@ def merge(history, records, now):
             current['first_seen'] = min(previous['first_seen'], current['first_seen'])
 
     for uid, rows in groups.items():
-        old = history.get(uid, {})
+        old = dict(history.get(uid, {}))
+        if 'br' in old:
+            old.setdefault('eligible', old['br'])
+        legacy = 'br' in old or any(key(item['url']) in legacy_urls for item in rows)
         verified = [r for r in rows if r['status'] != 'pending']
         # Prefer direct official URLs over mirrors among equally verified reports.
         row = min(verified or rows, key=lambda r: (
             key(r['url']) != uid, json.dumps(r, sort_keys=True)))
-        conflicts = [field for field in ('status', 'br', 'fit')
+        conflicts = [field for field in ('status', 'eligible', 'fit')
                      if len({r[field] for r in verified}) > 1]
         current = dict(old)
         if conflicts:
             current.update(row)
-            current.update(status='pending', br='unknown', fit='review',
+            current.update(status='pending', eligible='unknown', fit='review',
                            evidence='Conflicting reports: ' + ', '.join(conflicts))
             current['conflicting_reports'] = sorted(
-                [{k: r[k] for k in ('source', 'status', 'br', 'fit', 'evidence', 'url')}
+                [{k: r[k] for k in ('source', 'status', 'eligible', 'fit', 'evidence', 'url')}
                  for r in verified], key=lambda r: json.dumps(r, sort_keys=True))
         elif verified or not old or (old['status'] == 'pending' and not old.get('conflicting_reports')):
             current.update(row)
             current.pop('conflicting_reports', None)
+        if legacy:
+            current['br'] = current['eligible']
         current.pop('source', None)
         current['sources'] = sorted(set(old.get('sources', [])) | {r['source'] for r in rows})
         current.setdefault('first_seen', now)
@@ -117,7 +129,7 @@ def merge(history, records, now):
             current['verified_at'] = now
         if not old:
             changes[uid] = 'baseline' if baseline else 'new'
-        elif any(current.get(f) != old.get(f) for f in ('status', 'br', 'fit', 'terms', 'last_check')):
+        elif any(current.get(f) != old.get(f) for f in ('status', 'eligible', 'fit', 'terms', 'last_check')):
             changes[uid] = 'changed'
         else:
             changes[uid] = 'repeated'

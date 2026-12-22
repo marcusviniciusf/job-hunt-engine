@@ -37,7 +37,7 @@ class DiscoveryTests(unittest.TestCase):
                 "meta": {"current_page": 1, "last_page": 9}}
         with patch.dict(discover_public.SOURCES, {"Remotar": source}, clear=True):
             with patch.object(discover_public, "fetch_json", side_effect=[page, URLError("timeout")]) as fetch:
-                result = discover_public.discover(1)
+                result = discover_public.discover(1, profile="react-native")
         status = result["sources"][0]
         self.assertEqual((status["status"], status["pages_checked"], status["rows"]), ("partial", 1, 3))
         self.assertIn("page=2", fetch.call_args.args[0])
