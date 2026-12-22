@@ -1,0 +1,6 @@
+Job Hunt Engine
+Copyright 2026 marcusviniciusf
+
+Extracted from the br-rn-job-hunt component of Career Agent Skills at 7136ed8.
+The CLI scripts and tests retain their original behavior. Documentation, paths
+and package checks were adapted for standalone use under Apache 2.0.

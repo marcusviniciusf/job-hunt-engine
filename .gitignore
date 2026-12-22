@@ -1,0 +1,15 @@
+work/
+history.json
+sources.json
+!examples/sources.json
+snapshot*.json
+review-*.json
+discovery*.json
+.env*
+*.pdf
+*.docx
+*.log
+.DS_Store
+__pycache__/
+*.py[cod]
+.venv/

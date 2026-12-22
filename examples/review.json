@@ -1,0 +1,22 @@
+[
+  {
+    "company": "Example Labs",
+    "title": "Senior React Native Engineer",
+    "url": "https://example.org/jobs/42",
+    "source": "Board",
+    "status": "active",
+    "br": "yes",
+    "fit": "core",
+    "evidence": "Remote in Brazil. React Native required."
+  },
+  {
+    "company": "Example Labs",
+    "title": "Senior React Native Engineer",
+    "url": "https://example.org/jobs/42",
+    "source": "Application form",
+    "status": "closed",
+    "br": "yes",
+    "fit": "core",
+    "evidence": "Applications closed."
+  }
+]
